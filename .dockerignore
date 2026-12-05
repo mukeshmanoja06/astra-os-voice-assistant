@@ -1,0 +1,17 @@
+.git
+.gitignore
+.venv
+.venv-clean
+.pytest_cache
+.vscode
+__pycache__
+*.py[cod]
+*.log
+.env
+.env.*
+!.env.example
+tests
+Visuals
+data/*.db
+data/*.sqlite
+data/*.sqlite3

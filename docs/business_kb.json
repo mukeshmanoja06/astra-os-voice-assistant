@@ -1,0 +1,73 @@
+{
+  "business_name": "Astra Health & Executive Clinic",
+  "tagline": "Precision care with zero wait time",
+  "hours": {
+    "monday_to_friday": "8:00 AM to 8:00 PM",
+    "saturday": "9:00 AM to 5:00 PM",
+    "sunday": "Closed (Emergency tele-triage only)",
+    "summary": "We are open Monday through Friday from 8:00 AM to 8:00 PM, and Saturday from 9:00 AM to 5:00 PM. We are closed on Sundays except for emergency tele-triage."
+  },
+  "locations": [
+    {
+      "name": "Indiranagar Flagship Clinic",
+      "address": "100 Feet Road, Indiranagar, Bengaluru",
+      "parking": "Complimentary valet parking available"
+    },
+    {
+      "name": "Koramangala Wellness Hub",
+      "address": "80 Feet Road, Koramangala 4th Block, Bengaluru",
+      "parking": "Basement visitor parking"
+    },
+    {
+      "name": "Video Tele-Consultation",
+      "address": "Online HD Video Link sent 15 minutes prior",
+      "parking": "N/A"
+    }
+  ],
+  "providers": [
+    {
+      "name": "Dr. Sharma",
+      "full_name": "Dr. Arvind Sharma",
+      "specialty": "General Medicine & Executive Health",
+      "location": "Indiranagar Flagship Clinic",
+      "consultation_fee": "INR 800"
+    },
+    {
+      "name": "Dr. Nair",
+      "full_name": "Dr. Meera Nair",
+      "specialty": "Cardiology & Preventive Care",
+      "location": "Indiranagar Flagship Clinic",
+      "consultation_fee": "INR 1200"
+    },
+    {
+      "name": "Dr. Kapoor",
+      "full_name": "Dr. Rohan Kapoor",
+      "specialty": "Dermatology",
+      "location": "Koramangala Wellness Hub",
+      "consultation_fee": "INR 900"
+    }
+  ],
+  "policies": {
+    "cancellation": "Appointments can be cancelled or rescheduled free of charge up to 2 hours before the scheduled slot.",
+    "verification": "For your security, we verify your phone number or 4-digit security PIN before viewing, booking, rescheduling, or cancelling appointments.",
+    "reminders": "Automated SMS and Google Calendar reminders are sent 24 hours and 1 hour before your appointment."
+  },
+  "faqs": [
+    {
+      "q": "What are your clinic hours or business hours?",
+      "a": "We are open Monday to Friday from 8:00 AM to 8:00 PM, and Saturday from 9:00 AM to 5:00 PM. We are closed on Sundays."
+    },
+    {
+      "q": "Where are your clinics located?",
+      "a": "We have two clinics in Bengaluru: Indiranagar Flagship Clinic on 100 Feet Road and Koramangala Wellness Hub on 80 Feet Road, plus online Video Tele-Consultations."
+    },
+    {
+      "q": "What is the consultation fee?",
+      "a": "Consultation fees are INR 800 for Dr. Sharma (General Medicine), INR 1200 for Dr. Nair (Cardiology), and INR 900 for Dr. Kapoor (Dermatology)."
+    },
+    {
+      "q": "What is your cancellation or rescheduling policy?",
+      "a": "You can cancel or reschedule free of charge up to 2 hours before your appointment."
+    }
+  ]
+}

@@ -1,0 +1,2659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASTRA OS — Cognitive Voice Executive Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #eef4ff 0%, #dce9fc 45%, #e8efff 75%, #d6e4fa 100%);
+      --glass-bg: rgba(255, 255, 255, 0.56);
+      --glass-strong: rgba(255, 255, 255, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.85);
+      --glass-shadow: 0 14px 38px rgba(31, 68, 138, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --text-primary: #1a2540;
+      --text-secondary: #5a6a8a;
+      --text-muted: #7c8aa8;
+      --accent-blue: #2f6fed;
+      --accent-blue-2: #5b8cff;
+      --accent-cyan: #22d3ee;
+      --cosmic-bg: linear-gradient(145deg, #102045 0%, #172d5e 52%, #0e1c3d 100%);
+      --cosmic-panel: rgba(255, 255, 255, 0.08);
+      --cosmic-border: rgba(140, 192, 255, 0.28);
+      --bubble-user: linear-gradient(135deg, rgba(226, 234, 252, 0.92), rgba(212, 224, 250, 0.88));
+      --bubble-assistant: rgba(255, 255, 255, 0.86);
+      --success: #16a34a;
+      --success-bg: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+
+    body.dark-mode {
+      --bg-gradient: linear-gradient(135deg, #070d1d 0%, #0d1730 50%, #091225 100%);
+      --glass-bg: rgba(16, 26, 52, 0.72);
+      --glass-strong: rgba(22, 35, 68, 0.88);
+      --glass-border: rgba(110, 160, 255, 0.22);
+      --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      --text-primary: #e8efff;
+      --text-secondary: #a8b9dc;
+      --text-muted: #7d92bd;
+      --bubble-user: linear-gradient(135deg, rgba(47, 111, 237, 0.35), rgba(75, 128, 245, 0.28));
+      --bubble-assistant: rgba(24, 38, 72, 0.88);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      color: var(--text-primary);
+      background: var(--bg-gradient);
+      overflow-x: hidden;
+    }
+
+    /* Ambient crystalline background rays matching the reference image */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .ambient-bg::before {
+      content: "";
+      position: absolute;
+      width: 140%;
+      height: 140%;
+      top: -20%;
+      left: -20%;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(255, 255, 255, 0.85) 0%, transparent 38%),
+        radial-gradient(circle at 78% 12%, rgba(165, 210, 255, 0.55) 0%, transparent 42%),
+        radial-gradient(circle at 55% 78%, rgba(130, 175, 255, 0.42) 0%, transparent 45%),
+        linear-gradient(125deg, transparent 32%, rgba(255, 255, 255, 0.45) 42%, transparent 52%),
+        linear-gradient(235deg, transparent 38%, rgba(190, 222, 255, 0.45) 48%, transparent 58%);
+      filter: blur(8px);
+    }
+    body.dark-mode .ambient-bg::before {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 80% 15%, rgba(99, 102, 241, 0.18) 0%, transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(37, 99, 235, 0.15) 0%, transparent 45%);
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 232px 1fr;
+      gap: 16px;
+      min-height: 100vh;
+      max-width: 1580px;
+      margin: 0 auto;
+      padding: 14px 18px;
+    }
+
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      box-shadow: var(--glass-shadow);
+    }
+
+    /* ---------------- SIDEBAR ---------------- */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      padding: 18px 14px 14px;
+      height: calc(100vh - 28px);
+      position: sticky;
+      top: 14px;
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(130, 160, 210, 0.22);
+      margin-bottom: 14px;
+    }
+
+    .brand-emblem {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      background: linear-gradient(145deg, #1b3678, #0f204b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35), inset 0 1px 1px rgba(147, 197, 253, 0.5);
+      margin-bottom: 10px;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .brand-subtitle {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+      margin-top: 3px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 14px;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: left;
+      width: 100%;
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.45);
+      border-color: rgba(255, 255, 255, 0.7);
+    }
+    body.dark-mode .nav-item:hover {
+      background: rgba(59, 130, 246, 0.16);
+      border-color: rgba(96, 165, 250, 0.25);
+    }
+
+    .nav-item.active {
+      background: linear-gradient(135deg, #4b8dff 0%, #2663eb 100%);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(38, 99, 235, 0.34);
+    }
+
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+    .nav-item.active .nav-icon { opacity: 1; }
+
+    /* Holographic Globe in Sidebar */
+    .globe-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 0 8px;
+      position: relative;
+    }
+
+    .globe-svg {
+      width: 148px;
+      height: 148px;
+      filter: drop-shadow(0 10px 22px rgba(37, 99, 235, 0.32));
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.78; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.03); }
+    }
+    .float-anim { animation: floatSoft 4.2s ease-in-out infinite; }
+
+    /* Sidebar User Profile Card */
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 16px;
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .user-pill:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(31, 68, 138, 0.12);
+    }
+
+    .user-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #1b2845, #2b4478);
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .user-meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .user-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .user-status {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+    .online-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+      display: inline-block;
+    }
+    .role-tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(47, 111, 237, 0.14);
+      color: var(--accent-blue);
+    }
+
+    /* ---------------- MAIN AREA ---------------- */
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    /* Top Header */
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 6px 2px;
+      flex-wrap: wrap;
+    }
+
+    .welcome-wrap {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .welcome-title {
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.2px;
+      line-height: 1.2;
+    }
+    .welcome-sub {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-cluster {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 6px 18px rgba(31, 68, 138, 0.08);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .cluster-sep {
+      width: 1px;
+      height: 14px;
+      background: rgba(120, 145, 190, 0.35);
+    }
+
+    .mini-bars {
+      display: inline-flex;
+      align-items: center;
+      gap: 2.5px;
+      height: 14px;
+    }
+    .mini-bars span {
+      width: 2.5px;
+      border-radius: 2px;
+      background: linear-gradient(to top, #2563eb, #22d3ee);
+      animation: eq 1.1s ease-in-out infinite;
+    }
+    .mini-bars span:nth-child(1) { height: 6px; animation-delay: 0s; }
+    .mini-bars span:nth-child(2) { height: 12px; animation-delay: 0.18s; }
+    .mini-bars span:nth-child(3) { height: 8px; animation-delay: 0.35s; }
+    .mini-bars span:nth-child(4) { height: 13px; animation-delay: 0.5s; }
+    .mini-bars span:nth-child(5) { height: 7px; animation-delay: 0.65s; }
+    @keyframes eq {
+      0%, 100% { transform: scaleY(0.55); }
+      50% { transform: scaleY(1); }
+    }
+
+    .icon-pill-btn {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 6px 18px rgba(31, 68, 138, 0.08);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      position: relative;
+      transition: transform 0.15s ease;
+    }
+    .icon-pill-btn:hover { transform: translateY(-1px); }
+
+    .notif-badge {
+      position: absolute;
+      top: -3px;
+      right: -2px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(225, 29, 72, 0.45);
+    }
+
+    /* ---------------- DASHBOARD GRID ---------------- */
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1.18fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    /* Live Voice & Conversation Console */
+    .console-card {
+      display: flex;
+      flex-direction: column;
+      height: 605px;
+      padding: 16px 18px 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .console-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(140, 170, 220, 0.25);
+      z-index: 2;
+    }
+
+    .console-title-group {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .console-mic-orb {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #5384ff, #2563eb);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+      flex-shrink: 0;
+    }
+    .console-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .console-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .console-status-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .listening-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(140, 180, 240, 0.45);
+      font-size: 12px;
+      font-weight: 600;
+      color: #15803d;
+    }
+    body.dark-mode .listening-pill {
+      background: rgba(15, 23, 42, 0.85);
+      color: #4ade80;
+    }
+    .listening-pill.is-idle { color: var(--text-secondary); }
+    .listening-pill.is-listening {
+      background: rgba(220, 252, 231, 0.92);
+      color: #15803d;
+      border-color: rgba(34, 197, 94, 0.5);
+    }
+    .stop-circle-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #f87171, #ef4444);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
+      transition: transform 0.15s ease;
+    }
+    .stop-circle-btn:hover { transform: scale(1.06); }
+
+    /* Chat Canvas + Hologram Mic Watermark */
+    .chat-body-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mic-hologram-bg {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 240px;
+      height: 110px;
+      pointer-events: none;
+      opacity: 0.72;
+      z-index: 0;
+    }
+
+    .chat-log {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 4px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scrollbar-width: thin;
+    }
+
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 9px;
+      max-width: 88%;
+    }
+    .msg-row.user {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+    .msg-row.assistant {
+      align-self: flex-start;
+    }
+
+    .msg-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.18);
+    }
+    .msg-avatar.astra {
+      background: linear-gradient(135deg, #ffffff, #e6efff);
+      border: 1px solid rgba(99, 149, 255, 0.45);
+      color: #2563eb;
+    }
+    .msg-avatar.user {
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      color: #fff;
+    }
+
+    .msg-bubble {
+      padding: 11px 14px 8px;
+      border-radius: 16px;
+      font-size: 13.5px;
+      line-height: 1.48;
+      box-shadow: 0 6px 18px rgba(30, 64, 140, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      position: relative;
+    }
+    .msg-row.user .msg-bubble {
+      background: var(--bubble-user);
+      border-bottom-right-radius: 5px;
+    }
+    .msg-row.assistant .msg-bubble {
+      background: var(--bubble-assistant);
+      border-bottom-left-radius: 5px;
+    }
+    body.dark-mode .msg-bubble {
+      border-color: rgba(110, 160, 255, 0.2);
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 5px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+    .replay-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0 2px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .replay-btn:hover { color: var(--accent-blue); }
+
+    .typing-pill {
+      display: none;
+      align-self: flex-start;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      z-index: 2;
+    }
+    .typing-pill.visible { display: inline-flex; }
+    .typing-dots span {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      margin-right: 2px;
+      animation: bounceDot 1.1s infinite ease-in-out;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.18s; }
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.5; }
+      40% { transform: translateY(-3px); opacity: 1; }
+    }
+
+    /* Quick Scenarios Popover */
+    .scenarios-popover {
+      display: none;
+      position: absolute;
+      bottom: 68px;
+      left: 18px;
+      right: 18px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      box-shadow: 0 14px 32px rgba(20, 45, 100, 0.18);
+      z-index: 10;
+    }
+    .scenarios-popover.open { display: block; }
+    .scenarios-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .scenario-chip {
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(47, 111, 237, 0.25);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    body.dark-mode .scenario-chip { background: rgba(30, 48, 90, 0.75); }
+    .scenario-chip:hover {
+      background: var(--accent-blue);
+      color: #fff;
+      border-color: var(--accent-blue);
+    }
+
+    /* Chat Input Pill */
+    .chat-input-bar {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px 6px 12px;
+      border-radius: 999px;
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 6px 20px rgba(31, 68, 138, 0.08);
+      z-index: 2;
+    }
+    .attach-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .attach-btn:hover { background: rgba(47, 111, 237, 0.1); color: var(--accent-blue); }
+
+    .chat-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      min-width: 0;
+    }
+    .chat-input::placeholder { color: var(--text-muted); }
+
+    .send-circle-btn, .mic-circle-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      flex-shrink: 0;
+    }
+    .send-circle-btn {
+      background: linear-gradient(135deg, #5288ff, #2663eb);
+      box-shadow: 0 4px 12px rgba(38, 99, 235, 0.32);
+    }
+    .mic-circle-btn {
+      background: linear-gradient(135deg, #3b5bdb, #1e3a8a);
+      box-shadow: 0 4px 12px rgba(30, 58, 138, 0.34);
+    }
+    .mic-circle-btn.listening {
+      background: linear-gradient(135deg, #f87171, #dc2626);
+      animation: pulseGlow 1.1s infinite;
+    }
+    .send-circle-btn:hover, .mic-circle-btn:hover { transform: scale(1.06); }
+
+    /* Bottom Row under Chat Console */
+    .bottom-cards-row {
+      display: grid;
+      grid-template-columns: 1.85fr 1fr;
+      gap: 12px;
+    }
+
+    .quick-actions-card, .system-stats-card {
+      padding: 12px 15px;
+      border-radius: 18px;
+    }
+    .mini-card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+    }
+    .qa-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .qa-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 8px;
+      border-radius: 11px;
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .qa-btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(47, 111, 237, 0.5);
+    }
+
+    .stats-body {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .stats-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      height: 34px;
+    }
+    .stats-bars span {
+      width: 6px;
+      border-radius: 4px 4px 2px 2px;
+      background: linear-gradient(to top, #2563eb, #38bdf8);
+    }
+    .stats-trend {
+      font-size: 14px;
+      font-weight: 700;
+      color: #16a34a;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+    .stats-cost-sub {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* ---------------- RIGHT COLUMN (3 STACKED CARDS) ---------------- */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .cosmic-card {
+      background: var(--cosmic-bg);
+      border: 1px solid var(--cosmic-border);
+      border-radius: 22px;
+      box-shadow: 0 14px 36px rgba(10, 22, 54, 0.25), inset 0 1px 0 rgba(180, 215, 255, 0.2);
+      color: #f1f5f9;
+      padding: 15px 17px;
+      position: relative;
+      overflow: hidden;
+    }
+    .cosmic-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 22% 55%, rgba(56, 189, 248, 0.18), transparent 55%);
+      pointer-events: none;
+    }
+
+    .cosmic-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 1;
+    }
+    .cosmic-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .cosmic-icon-orb {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+      flex-shrink: 0;
+    }
+    .cosmic-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .cosmic-sub {
+      font-size: 11px;
+      color: #9bb4e0;
+      margin-top: 1px;
+    }
+
+    .latency-badge {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.26), rgba(16, 185, 129, 0.24));
+      border: 1px solid rgba(74, 222, 128, 0.48);
+      color: #86efac;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .view-details-btn {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(160, 200, 255, 0.28);
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .view-details-btn:hover { background: rgba(255, 255, 255, 0.2); }
+
+    /* Cognitive State Engine Body */
+    .cognitive-grid {
+      display: grid;
+      grid-template-columns: 0.92fr 1.18fr;
+      gap: 12px;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .brain-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 220px;
+    }
+
+    .kpi-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 11px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(165, 205, 255, 0.2);
+      backdrop-filter: blur(8px);
+    }
+    .hud-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .hud-icon.cyan { background: rgba(56, 189, 248, 0.22); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.45); }
+    .hud-icon.green { background: rgba(34, 197, 94, 0.22); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.45); }
+    .hud-icon.amber { background: rgba(251, 191, 36, 0.22); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.45); }
+    .hud-icon.orange { background: rgba(249, 115, 22, 0.22); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.45); }
+    .hud-icon.purple { background: rgba(168, 85, 247, 0.24); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.45); }
+
+    .hud-text { flex: 1; min-width: 0; }
+    .hud-label { font-size: 10.5px; color: #a5bce6; line-height: 1.2; }
+    .hud-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .reflection-strip {
+      margin-top: 9px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(150, 195, 255, 0.14);
+      font-size: 11px;
+      color: #b7ccf0;
+      position: relative;
+      z-index: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Memory Graph Evolution Card */
+    .memory-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 0.85fr;
+      gap: 10px;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+    }
+    .memory-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: #dbeafe;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Self-Improving Agent Card */
+    .self-improve-card {
+      padding: 13px 16px;
+      display: grid;
+      grid-template-columns: 115px 1fr;
+      gap: 12px;
+      align-items: center;
+      background: linear-gradient(135deg, rgba(235, 244, 255, 0.84), rgba(202, 223, 255, 0.72));
+    }
+    body.dark-mode .self-improve-card {
+      background: linear-gradient(135deg, rgba(20, 34, 68, 0.88), rgba(14, 25, 52, 0.9));
+    }
+
+    .robot-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .si-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .si-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .si-badge-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #4f86ff, #2563eb);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .si-title { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+    .si-sub { font-size: 11px; color: var(--text-muted); }
+
+    .si-desc {
+      margin: 8px 0 10px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text-secondary);
+    }
+
+    .si-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-approve {
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(22, 163, 74, 0.28);
+    }
+    .btn-reject {
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(225, 29, 72, 0.28);
+    }
+    .btn-analyze-sm {
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(47, 111, 237, 0.3);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--accent-blue);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-approve:disabled, .btn-reject:disabled, .btn-analyze-sm:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* ---------------- SECONDARY VIEWS ---------------- */
+    .subview-card {
+      padding: 20px 22px;
+      min-height: 560px;
+    }
+    .subview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(140, 170, 220, 0.25);
+      margin-bottom: 16px;
+    }
+    .subview-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .inner-box {
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+    }
+    .pill-tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: rgba(47, 111, 237, 0.12);
+      color: var(--accent-blue);
+      margin: 3px;
+    }
+    table.clean-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    table.clean-table th, table.clean-table td {
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(140, 170, 220, 0.2);
+    }
+    table.clean-table th {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.4px;
+    }
+
+    /* ---------------- AUTHENTICATION MODAL ---------------- */
+    .auth-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 29, 64, 0.34);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .auth-backdrop.open { display: flex; }
+
+    .auth-modal {
+      width: 100%;
+      max-width: 450px;
+      padding: 26px 26px 22px;
+      border-radius: 26px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 24px 60px rgba(15, 35, 90, 0.25);
+      color: #1a2540;
+    }
+    body.dark-mode .auth-modal {
+      background: rgba(16, 28, 56, 0.94);
+      border-color: rgba(110, 160, 255, 0.3);
+      color: #f1f5f9;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 13px;
+      background: rgba(47, 111, 237, 0.1);
+      margin: 14px 0 16px;
+    }
+    .auth-tab {
+      padding: 8px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .auth-tab.active {
+      background: linear-gradient(135deg, #4b8dff, #2563eb);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+
+    .form-field { margin-bottom: 12px; }
+    .form-field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+    .form-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(130, 160, 210, 0.45);
+      background: rgba(255, 255, 255, 0.82);
+      color: #1a2540;
+      font-size: 13.5px;
+      outline: none;
+    }
+    body.dark-mode .form-input {
+      background: rgba(15, 23, 42, 0.85);
+      color: #f1f5f9;
+    }
+    .form-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16); }
+
+    .auth-submit-btn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #4b8dff, #2563eb);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 4px;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    }
+    .auth-error {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.14);
+      color: #dc2626;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    /* Toast feedback */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 200;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+      display: none;
+    }
+    .toast.show { display: block; }
+
+    /* Responsive adjustments */
+    @media (max-width: 1120px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { height: auto; position: static; }
+      .globe-stage { display: none; }
+      .nav-list { flex-direction: row; flex-wrap: wrap; }
+      .nav-item { width: auto; }
+      .dashboard-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .bottom-cards-row { grid-template-columns: 1fr; }
+      .qa-buttons { grid-template-columns: repeat(2, 1fr); }
+      .cognitive-grid, .memory-grid, .self-improve-card { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg"></div>
+
+  <div class="app-shell">
+    <!-- ==================== LEFT SIDEBAR ==================== -->
+    <aside class="sidebar glass-card">
+      <div class="brand-block">
+        <div class="brand-emblem">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+            <path d="M16 2L19.5 12.5L30 16L19.5 19.5L16 30L12.5 19.5L2 16L12.5 12.5L16 2Z" fill="url(#astraLogoGrad)"/>
+            <circle cx="16" cy="16" r="3.2" fill="#ffffff"/>
+            <defs>
+              <linearGradient id="astraLogoGrad" x1="2" y1="2" x2="30" y2="30">
+                <stop offset="0%" stop-color="#60a5fa"/>
+                <stop offset="50%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#a5f3fc"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-title">ASTRA OS</div>
+        <div class="brand-subtitle">Cognitive Voice<br />Executive Assistant</div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="dashboard" onclick="switchView('dashboard')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>
+          Dashboard
+        </button>
+        <button class="nav-item" data-view="voice" onclick="switchView('voice')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h2m3-5v10m4-13v16m4-11v6m3-4v2"/></svg>
+          Live Voice &amp; Chat
+        </button>
+        <button class="nav-item" data-view="memory" onclick="switchView('memory')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6h7M6 8.5v7M18 8.5v7M8.5 18h7M8 8l8 8"/></svg>
+          Memory Graph
+        </button>
+        <button class="nav-item" data-view="settings" onclick="switchView('settings')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Settings
+        </button>
+        <button class="nav-item" data-view="about" onclick="switchView('about')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4m0-4h.01"/></svg>
+          About
+        </button>
+      </nav>
+
+      <!-- Holographic Globe Visual -->
+      <div class="globe-stage">
+        <svg class="globe-svg float-anim" viewBox="0 0 180 180" fill="none">
+          <defs>
+            <radialGradient id="earthSphere" cx="38%" cy="32%" r="65%">
+              <stop offset="0%" stop-color="#93c5fd"/>
+              <stop offset="40%" stop-color="#2563eb"/>
+              <stop offset="78%" stop-color="#1e3a8a"/>
+              <stop offset="100%" stop-color="#09132e"/>
+            </radialGradient>
+            <radialGradient id="pedestalGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.9"/>
+              <stop offset="65%" stop-color="#2563eb" stop-opacity="0.35"/>
+              <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <!-- Glowing Pedestal -->
+          <ellipse cx="90" cy="154" rx="64" ry="15" fill="url(#pedestalGlow)"/>
+          <ellipse cx="90" cy="154" rx="52" ry="10" stroke="#38bdf8" stroke-width="2" fill="#0f2352" fill-opacity="0.75"/>
+          <ellipse cx="90" cy="152" rx="38" ry="6.5" stroke="#7dd3fc" stroke-width="1.5" fill="none"/>
+          <!-- Globe Atmosphere Halo -->
+          <circle cx="90" cy="82" r="56" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="4"/>
+          <circle cx="90" cy="82" r="50" fill="url(#earthSphere)"/>
+          <!-- Stylized Continents & Orbital Grid -->
+          <path d="M62 58c8-7 22-8 30-2 7 5 5 14-2 19-6 4-4 13 3 17 5 3 2 14-7 17-9 2-17-5-20-14-4-10-12-28-4-37z" fill="#67e8f9" fill-opacity="0.38"/>
+          <path d="M104 52c11 3 22 14 23 26 1 11-7 22-17 24-6 1-10-7-7-14 4-8-5-14-6-22-1-6 2-15 7-14z" fill="#a5f3fc" fill-opacity="0.34"/>
+          <ellipse cx="90" cy="82" rx="50" ry="16" stroke="#bae6fd" stroke-opacity="0.35" stroke-width="1"/>
+          <ellipse cx="90" cy="82" rx="22" ry="50" stroke="#bae6fd" stroke-opacity="0.28" stroke-width="1"/>
+          <ellipse cx="90" cy="82" rx="64" ry="18" transform="rotate(-14 90 82)" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.4" stroke-dasharray="4 4"/>
+          <!-- Specular Highlight -->
+          <ellipse cx="72" cy="56" rx="18" ry="10" transform="rotate(-25 72 56)" fill="#ffffff" fill-opacity="0.28"/>
+        </svg>
+      </div>
+
+      <!-- User Profile Footer Pill -->
+      <div class="user-pill" onclick="openAccountDrawer()" title="Account &amp; Role Settings">
+        <div class="user-avatar" id="sidebar-avatar">P</div>
+        <div class="user-meta">
+          <div class="user-name" id="sidebar-username">Guest User</div>
+          <div class="user-status">
+            <span class="online-dot"></span>
+            <span id="sidebar-status-text">Offline</span>
+            <span class="role-tag" id="sidebar-role-tag">guest</span>
+          </div>
+        </div>
+        <span style="color:var(--text-muted);font-weight:700;">&rarr;</span>
+      </div>
+    </aside>
+
+    <!-- ==================== RIGHT MAIN WORKSPACE ==================== -->
+    <div class="main-area">
+      <!-- Top Welcome & Status Bar -->
+      <header class="top-header">
+        <div class="welcome-wrap">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+            <path d="M14 2l2.6 8.4L25 13l-8.4 2.6L14 24l-2.6-8.4L3 13l8.4-2.6L14 2z" fill="url(#sparkGrad)"/>
+            <defs>
+              <linearGradient id="sparkGrad" x1="3" y1="2" x2="25" y2="24">
+                <stop offset="0%" stop-color="#f59e0b"/>
+                <stop offset="50%" stop-color="#ec4899"/>
+                <stop offset="100%" stop-color="#3b82f6"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div>
+            <div class="welcome-title">Welcome to ASTRA OS</div>
+            <div class="welcome-sub">Your intelligent executive assistant, always ready to help.</div>
+          </div>
+        </div>
+
+        <div class="header-controls">
+          <div class="status-cluster">
+            <span style="display:inline-flex;align-items:center;gap:6px;">
+              <span class="online-dot"></span> System Online
+            </span>
+            <span class="cluster-sep"></span>
+            <span id="kpi-p95">P95: -- ms</span>
+            <span class="cluster-sep"></span>
+            <div class="mini-bars" title="Live Voice Telemetry">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <button class="icon-pill-btn" onclick="toggleTheme()" title="Toggle Light / Dark Theme" id="theme-toggle-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+
+          <button class="icon-pill-btn" onclick="focusProposals()" title="Pending Operator Approvals">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notif-badge" id="notif-count">0</span>
+          </button>
+
+          <button class="icon-pill-btn" id="header-auth-btn" onclick="handleHeaderAuthClick()">
+            Sign In
+          </button>
+        </div>
+      </header>
+
+      <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+      <section class="view-panel active" id="view-dashboard">
+        <div class="dashboard-grid">
+          <!-- Center-Left Column: Console + Quick Actions & System Stats -->
+          <div class="left-col">
+            <div class="glass-card console-card">
+              <div class="console-header">
+                <div class="console-title-group">
+                  <div class="console-mic-orb">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>
+                  </div>
+                  <div>
+                    <div class="console-title">Live Voice &amp; Conversation Console</div>
+                    <div class="console-sub">Speak, chat or ask anything...</div>
+                  </div>
+                </div>
+                <div class="console-status-actions">
+                  <div class="listening-pill is-idle" id="speaking-badge">
+                    <span class="online-dot"></span>
+                    <span id="speaking-label">Idle</span>
+                    <div class="mini-bars" style="height:11px;"><span></span><span></span><span></span></div>
+                  </div>
+                  <button class="stop-circle-btn" onclick="triggerBargeIn()" title="Stop TTS / Barge-In">
+                    <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><rect x="1.5" y="1.5" width="9" height="9" rx="2"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="chat-body-wrap">
+                <!-- Subtle Holographic Microphone Backdrop -->
+                <svg class="mic-hologram-bg" viewBox="0 0 260 120" fill="none">
+                  <ellipse cx="130" cy="60" rx="108" ry="30" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="1.4"/>
+                  <ellipse cx="130" cy="60" rx="82" ry="22" stroke="#60a5fa" stroke-opacity="0.34" stroke-width="1.4"/>
+                  <ellipse cx="130" cy="60" rx="54" ry="15" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.5"/>
+                  <circle cx="130" cy="54" r="24" fill="#93c5fd" fill-opacity="0.22"/>
+                  <rect x="122" y="34" width="16" height="28" rx="8" fill="#1d4ed8" fill-opacity="0.55" stroke="#60a5fa" stroke-width="1.5"/>
+                  <path d="M114 52a16 16 0 0 0 32 0M130 68v11M122 79h16" stroke="#2563eb" stroke-opacity="0.65" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+
+                <div class="chat-log" id="chat-log">
+                  <div class="msg-row assistant">
+                    <div class="msg-avatar astra">✦</div>
+                    <div class="msg-bubble">
+                      Hello! I'm ASTRA, your Cognitive Voice Executive Assistant. Click the microphone or type below to start.
+                      <div class="msg-meta">
+                        <span>Ready</span>
+                        <button class="replay-btn" onclick="speakText('Hello! I am ASTRA, your Cognitive Voice Executive Assistant.')" title="Play Audio">🔊</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="typing-pill" id="typing-indicator">
+                  <div class="typing-dots"><span></span><span></span></div>
+                  Astra is typing...
+                </div>
+              </div>
+
+              <!-- Quick Demo Scenarios Popover -->
+              <div class="scenarios-popover" id="scenarios-popover">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;color:var(--text-secondary);">
+                  <span>Quick Test Scenarios</span>
+                  <button onclick="toggleScenarios()" style="border:none;background:transparent;cursor:pointer;color:var(--text-muted);font-weight:700;">✕</button>
+                </div>
+                <div class="scenarios-grid">
+                  <button class="scenario-chip" onclick="sendQuick('What are your clinic hours?')">1. Clinic Hours (KB)</button>
+                  <button class="scenario-chip" onclick="sendQuick('Do you have a cafeteria on the 5th floor?')">2. Out-of-KB</button>
+                  <button class="scenario-chip" onclick="sendQuick('I am Alex, PIN 1111. Book Executive Health Checkup with Dr. Sharma tomorrow at 07:00 PM')">3. Book Slot</button>
+                  <button class="scenario-chip" onclick="sendQuick('Kal shaam Dr. Sharma ke saath appointment book karni hai')">4. Hinglish</button>
+                  <button class="scenario-chip" onclick="sendQuick('Show me Casey\'s appointment details')">5. Cross-Customer Block</button>
+                  <button class="scenario-chip" onclick="sendQuick('Transfer me to a human agent')">6. Human Handoff</button>
+                </div>
+              </div>
+
+              <!-- Input Bar -->
+              <div class="chat-input-bar">
+                <button class="attach-btn" onclick="toggleScenarios()" title="Quick Test Scenarios">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                </button>
+                <input class="chat-input" type="text" id="user-input" placeholder="Type your message..." onkeydown="if(event.key==='Enter') sendMessage()" />
+                <button class="send-circle-btn" onclick="sendMessage()" title="Send Message">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                </button>
+                <button class="mic-circle-btn" id="mic-btn" onclick="toggleMic()" title="Voice Input (Web Speech)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Bottom Row: Quick Actions + System Stats -->
+            <div class="bottom-cards-row">
+              <div class="glass-card quick-actions-card">
+                <div class="mini-card-title">
+                  <span style="display:flex;align-items:center;gap:6px;">
+                    <span style="color:var(--accent-blue);">✦</span> Quick Actions
+                  </span>
+                  <button onclick="toggleScenarios()" style="border:none;background:transparent;font-size:11px;color:var(--accent-blue);font-weight:600;cursor:pointer;">Scenarios</button>
+                </div>
+                <div class="qa-buttons">
+                  <button class="qa-btn" onclick="sendQuick('What are your clinic hours?')"><span style="color:#2563eb;">⚡</span> New Task</button>
+                  <button class="qa-btn" onclick="sendQuick('I am Alex, PIN 1111. Book Executive Health Checkup with Dr. Sharma tomorrow at 07:00 PM')"><span style="color:#0284c7;">📅</span> Add Event</button>
+                  <button class="qa-btn" onclick="sendQuick('Remember I prefer evening appointments and concise responses')"><span style="color:#4f46e5;">📝</span> Take Note</button>
+                  <button class="qa-btn" onclick="switchView('memory')"><span style="color:#7c3aed;">🔮</span> View Memory</button>
+                </div>
+              </div>
+
+              <div class="glass-card system-stats-card" style="cursor:pointer;" onclick="switchView('about')">
+                <div class="mini-card-title">
+                  <span>System Stats</span>
+                  <span style="color:var(--text-muted);">&rarr;</span>
+                </div>
+                <div class="stats-body">
+                  <div class="stats-bars">
+                    <span style="height:10px;"></span>
+                    <span style="height:16px;"></span>
+                    <span style="height:13px;"></span>
+                    <span style="height:24px;"></span>
+                    <span style="height:31px;"></span>
+                  </div>
+                  <div class="stats-trend">
+                    <span id="stats-delta">+12% &#8599;</span>
+                    <span class="stats-cost-sub" id="kpi-cost">Cost: $0.00</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: 3 Stacked Futuristic Cards -->
+          <div class="right-col">
+            <!-- 1. Cognitive State Engine -->
+            <div class="cosmic-card">
+              <div class="cosmic-header">
+                <div class="cosmic-title-wrap">
+                  <div class="cosmic-icon-orb">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a4 4 0 0 0-4 4v1a3 3 0 0 0-3 3c0 1.1.6 2.1 1.5 2.6A3.5 3.5 0 0 0 8 19h3V2h1zm1 0v17h3a3.5 3.5 0 0 0 1.5-6.4A3 3 0 0 0 19 10a3 3 0 0 0-3-3V6a4 4 0 0 0-3-4z"/></svg>
+                  </div>
+                  <div>
+                    <div class="cosmic-title">Cognitive State Engine</div>
+                    <div class="cosmic-sub">Real-time intelligence at your fingertips</div>
+                  </div>
+                </div>
+                <div class="latency-badge" id="turn-ms">&#9889; 0.00 MS</div>
+              </div>
+
+              <div class="cognitive-grid">
+                <!-- Glowing Holographic Brain Pedestal -->
+                <div class="brain-stage">
+                  <svg width="170" height="190" viewBox="0 0 180 200" fill="none" class="float-anim">
+                    <defs>
+                      <radialGradient id="brainGlow" cx="45%" cy="40%" r="60%">
+                        <stop offset="0%" stop-color="#e0f2fe"/>
+                        <stop offset="40%" stop-color="#60a5fa"/>
+                        <stop offset="85%" stop-color="#3b82f6"/>
+                        <stop offset="100%" stop-color="#1e40af"/>
+                      </radialGradient>
+                      <radialGradient id="baseLight" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95"/>
+                        <stop offset="70%" stop-color="#1d4ed8" stop-opacity="0.35"/>
+                        <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0"/>
+                      </radialGradient>
+                    </defs>
+                    <ellipse cx="90" cy="172" rx="70" ry="18" fill="url(#baseLight)"/>
+                    <ellipse cx="90" cy="172" rx="56" ry="11" stroke="#38bdf8" stroke-width="2" fill="#0c1d45"/>
+                    <ellipse cx="90" cy="168" rx="40" ry="7" stroke="#7dd3fc" stroke-width="1.5" fill="none"/>
+                    <path d="M52 164L62 118h56l10 46" fill="url(#baseLight)" fill-opacity="0.22"/>
+                    <!-- Orbiting Rings -->
+                    <ellipse cx="90" cy="88" rx="68" ry="20" transform="rotate(-12 90 88)" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.3" stroke-dasharray="5 4"/>
+                    <ellipse cx="90" cy="88" rx="62" ry="18" transform="rotate(16 90 88)" stroke="#a5f3fc" stroke-opacity="0.4" stroke-width="1.1"/>
+                    <!-- Brain Silhouette + Neural Synapses -->
+                    <path d="M90 36c-14 0-24 8-27 19-10 2-18 11-18 22 0 7 3 13 8 17-3 5-4 11-2 17 3 10 13 17 24 17 6 0 11-2 15-5 4 3 9 5 15 5 11 0 21-7 24-17 2-6 1-12-2-17 5-4 8-10 8-17 0-11-8-20-18-22-3-11-13-19-27-19z" fill="url(#brainGlow)" stroke="#bae6fd" stroke-width="1.5"/>
+                    <path d="M90 38v84M70 58c8 4 12 12 10 21M110 58c-8 4-12 12-10 21M60 88c10 2 18 8 22 18M120 88c-10 2-18 8-22 18" stroke="#e0f2fe" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round"/>
+                    <circle cx="70" cy="58" r="3" fill="#ffffff"/>
+                    <circle cx="110" cy="58" r="3" fill="#ffffff"/>
+                    <circle cx="90" cy="76" r="3.5" fill="#7dd3fc"/>
+                    <circle cx="66" cy="94" r="2.8" fill="#a5f3fc"/>
+                    <circle cx="114" cy="94" r="2.8" fill="#a5f3fc"/>
+                  </svg>
+                </div>
+
+                <!-- 5 Telemetry Rows -->
+                <div class="kpi-stack">
+                  <div class="hud-row">
+                    <div class="hud-icon cyan">🎯</div>
+                    <div class="hud-text">
+                      <div class="hud-label">Active Goal</div>
+                      <div class="hud-val" id="hud-goal">—</div>
+                    </div>
+                  </div>
+                  <div class="hud-row">
+                    <div class="hud-icon green">✓</div>
+                    <div class="hud-text">
+                      <div class="hud-label">Completion</div>
+                      <div class="hud-val" id="hud-comp">0%</div>
+                    </div>
+                  </div>
+                  <div class="hud-row">
+                    <div class="hud-icon amber">⚠</div>
+                    <div class="hud-text">
+                      <div class="hud-label">Confidence / Risk</div>
+                      <div class="hud-val" id="hud-conf">0.00 / low</div>
+                    </div>
+                  </div>
+                  <div class="hud-row">
+                    <div class="hud-icon orange">⏳</div>
+                    <div class="hud-text">
+                      <div class="hud-label">Frustration / Urgency</div>
+                      <div class="hud-val" id="hud-emo">0.0 / low</div>
+                    </div>
+                  </div>
+                  <div class="hud-row">
+                    <div class="hud-icon purple">🚀</div>
+                    <div class="hud-text">
+                      <div class="hud-label">Next Best Action</div>
+                      <div class="hud-val" id="hud-nba">Listen to user intent</div>
+                    </div>
+                    <span style="color:#93c5fd;font-weight:700;">&rarr;</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="reflection-strip" id="hud-reflect">
+                Self-Reflection: Ready for deterministic + LLM adaptive reasoning.
+              </div>
+            </div>
+
+            <!-- 2. Memory Graph Evolution -->
+            <div class="cosmic-card">
+              <div class="cosmic-header" style="margin-bottom:8px;">
+                <div class="cosmic-title-wrap">
+                  <div class="cosmic-icon-orb" style="width:30px;height:30px;">✦</div>
+                  <div class="cosmic-title">Memory Graph Evolution</div>
+                </div>
+                <button class="view-details-btn" onclick="switchView('memory')">View Details &rarr;</button>
+              </div>
+
+              <div class="memory-grid">
+                <svg id="mini-memory-svg" viewBox="0 0 260 120" width="100%" height="118">
+                  <defs>
+                    <radialGradient id="nodeCore" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stop-color="#ffffff"/>
+                      <stop offset="45%" stop-color="#60a5fa"/>
+                      <stop offset="100%" stop-color="#2563eb"/>
+                    </radialGradient>
+                  </defs>
+                  <ellipse cx="130" cy="106" rx="102" ry="11" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.4" fill="#0b1a3d" fill-opacity="0.7"/>
+                  <g id="mini-graph-edges" stroke="#60a5fa" stroke-opacity="0.5" stroke-width="1.3"></g>
+                  <g id="mini-graph-nodes"></g>
+                  <circle cx="130" cy="56" r="18" fill="url(#nodeCore)" stroke="#bae6fd" stroke-width="2"/>
+                  <text x="130" y="61" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="700">✦</text>
+                </svg>
+
+                <div class="memory-legend">
+                  <div class="legend-item"><span class="legend-dot" style="background:#38bdf8;box-shadow:0 0 8px #38bdf8;"></span> Knowledge</div>
+                  <div class="legend-item"><span class="legend-dot" style="background:#4ade80;box-shadow:0 0 8px #4ade80;"></span> Preferences</div>
+                  <div class="legend-item"><span class="legend-dot" style="background:#fbbf24;box-shadow:0 0 8px #fbbf24;"></span> Conversations</div>
+                  <div class="legend-item"><span class="legend-dot" style="background:#f87171;box-shadow:0 0 8px #f87171;"></span> Tasks</div>
+                  <div class="legend-item"><span class="legend-dot" style="background:#a78bfa;box-shadow:0 0 8px #a78bfa;"></span> Goals</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Self-Improving Agent -->
+            <div class="glass-card self-improve-card" id="self-improve-card">
+              <div class="robot-stage">
+                <svg width="106" height="114" viewBox="0 0 120 126" fill="none" class="float-anim">
+                  <!-- Friendly Futuristic White/Blue Robot -->
+                  <rect x="34" y="14" width="52" height="38" rx="16" fill="#f8fafc" stroke="#93c5fd" stroke-width="2"/>
+                  <rect x="42" y="22" width="36" height="22" rx="10" fill="#0f172a"/>
+                  <circle cx="53" cy="33" r="4" fill="#38bdf8"/>
+                  <circle cx="67" cy="33" r="4" fill="#38bdf8"/>
+                  <line x1="60" y1="6" x2="60" y2="14" stroke="#60a5fa" stroke-width="2.5"/>
+                  <circle cx="60" cy="5" r="3.5" fill="#38bdf8"/>
+                  <!-- Body -->
+                  <rect x="38" y="55" width="44" height="44" rx="14" fill="#f1f5f9" stroke="#93c5fd" stroke-width="2"/>
+                  <circle cx="60" cy="72" r="7" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+                  <path d="M60 67l1.5 3.5L65 72l-3.5 1.5L60 77l-1.5-3.5L55 72l3.5-1.5L60 67z" fill="#2563eb"/>
+                  <!-- Arms & Holographic Tablet -->
+                  <path d="M38 66c-10 4-14 14-8 22l12 4" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+                  <path d="M82 66c10 4 14 14 8 22l-12 4" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+                  <rect x="52" y="76" width="38" height="26" rx="5" transform="rotate(-10 52 76)" fill="#38bdf8" fill-opacity="0.28" stroke="#38bdf8" stroke-width="1.8"/>
+                  <line x1="59" y1="84" x2="80" y2="80" stroke="#e0f2fe" stroke-width="1.5"/>
+                  <line x1="60" y1="90" x2="77" y2="87" stroke="#bae6fd" stroke-width="1.5"/>
+                </svg>
+              </div>
+
+              <div>
+                <div class="si-header">
+                  <div class="si-title-row">
+                    <div class="si-badge-icon">✦</div>
+                    <div>
+                      <div class="si-title">Self-Improving Agent</div>
+                      <div class="si-sub" id="si-subtitle">Operator Approval Required</div>
+                    </div>
+                  </div>
+                  <button class="btn-analyze-sm" id="btn-analyze-gaps" onclick="runSelfImprove()">Analyze Gaps</button>
+                </div>
+
+                <div class="si-desc" id="si-proposal-text">
+                  No pending proposals. Unresolved queries or escalations appear here for operator approval.
+                </div>
+
+                <div class="si-actions" id="si-actions-row">
+                  <button class="btn-approve" id="btn-approve-prop" onclick="approveActiveProposal()" disabled>Approve &#10003;</button>
+                  <button class="btn-reject" id="btn-reject-prop" onclick="rejectActiveProposal()" disabled>Reject &#10005;</button>
+                  <button class="btn-analyze-sm" id="btn-rollback-prop" onclick="rollbackActiveProposal()" style="display:none;">Rollback</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: LIVE VOICE & CHAT ==================== -->
+      <section class="view-panel" id="view-voice">
+        <div class="glass-card subview-card">
+          <div class="subview-header">
+            <div>
+              <h2 style="margin:0;font-size:18px;">Live Voice &amp; Conversation Studio</h2>
+              <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">Direct WebSocket voice pipeline, barge-in testing, and Hackathon demo scenarios.</div>
+            </div>
+            <button class="btn-analyze-sm" onclick="switchView('dashboard')">&larr; Back to Dashboard</button>
+          </div>
+          <div class="subview-grid-2">
+            <div class="inner-box">
+              <h3 style="margin-top:0;font-size:14.5px;">Standard Test Scenarios (Click to Run on Dashboard)</h3>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <button class="qa-btn" style="justify-content:flex-start;" onclick="runScenarioAndGo('What are your clinic hours?')">1. Clinic Hours (Verified KB Lookup)</button>
+                <button class="qa-btn" style="justify-content:flex-start;" onclick="runScenarioAndGo('Do you have a cafeteria on the 5th floor?')">2. Out-of-KB Query (Zero Hallucination)</button>
+                <button class="qa-btn" style="justify-content:flex-start;" onclick="runScenarioAndGo('I am Alex, PIN 1111. Book Executive Health Checkup with Dr. Sharma tomorrow at 07:00 PM')">3. Book Appointment + MCP Sync</button>
+                <button class="qa-btn" style="justify-content:flex-start;" onclick="runScenarioAndGo('Kal shaam Dr. Sharma ke saath appointment book karni hai')">4. Hinglish &amp; Noisy Speech Normalization</button>
+                <button class="qa-btn" style="justify-content:flex-start;" onclick="runScenarioAndGo('Show me Casey\'s appointment details')">5. Cross-Customer Privacy Isolation</button>
+                <button class="qa-btn" style="justify-content:flex-start;" onclick="runScenarioAndGo('Transfer me to a human agent')">6. Human Agent Handoff</button>
+              </div>
+            </div>
+            <div class="inner-box">
+              <h3 style="margin-top:0;font-size:14.5px;">Voice Pipeline Telemetry</h3>
+              <p style="font-size:13px;color:var(--text-secondary);line-height:1.55;">
+                WebSocket Endpoint: <code id="voice-ws-url">/ws/voice/...</code><br/>
+                Session ID: <code id="voice-session-id">...</code><br/>
+                Barge-In Support: Instant browser <code>speechSynthesis.cancel()</code> + server state preservation.<br/>
+                Language Support: English &amp; Hinglish (<code>en-IN</code>).
+              </p>
+              <div style="display:flex;gap:8px;margin-top:12px;">
+                <button class="btn-approve" onclick="switchView('dashboard'); toggleMic();">Start Microphone</button>
+                <button class="btn-reject" onclick="triggerBargeIn()">Trigger Barge-In</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: MEMORY GRAPH ==================== -->
+      <section class="view-panel" id="view-memory">
+        <div class="glass-card subview-card">
+          <div class="subview-header">
+            <div>
+              <h2 style="margin:0;font-size:18px;">Dynamic Memory Graph Explorer</h2>
+              <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">Role-scoped semantic preferences and learned entity relationships.</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input class="form-input" id="memory-entity-filter" placeholder="Filter entity (e.g. Alex)" style="width:200px;padding:7px 10px;" />
+              <button class="btn-analyze-sm" onclick="loadMemoryGraph()">Refresh Graph</button>
+            </div>
+          </div>
+          <div id="memory-full-pills" style="margin-bottom:14px;"></div>
+          <div class="inner-box">
+            <table class="clean-table">
+              <thead>
+                <tr><th>Entity</th><th>Relation</th><th>Target</th><th>Confidence</th></tr>
+              </thead>
+              <tbody id="memory-table-body">
+                <tr><td colspan="4" style="color:var(--text-muted);">Loading memory graph...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: SETTINGS (AUTH, RBAC & FAULT INJECTION) ==================== -->
+      <section class="view-panel" id="view-settings">
+        <div class="glass-card subview-card">
+          <div class="subview-header">
+            <div>
+              <h2 style="margin:0;font-size:18px;">Settings, Authentication &amp; Role-Based Access Control</h2>
+              <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">Manage active session, RBAC permissions, fault injection, and user roles.</div>
+            </div>
+            <button class="btn-reject" onclick="logout()">Sign Out</button>
+          </div>
+
+          <div class="subview-grid-2">
+            <div class="inner-box">
+              <h3 style="margin-top:0;font-size:14.5px;">Active Authenticated Session</h3>
+              <div id="settings-session-info" style="font-size:13px;line-height:1.7;color:var(--text-secondary);"></div>
+              <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn-analyze-sm" onclick="openAuthModal()">Switch Account</button>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+                  <input type="checkbox" id="auto-tts-toggle" checked /> Auto-Speak Responses (TTS)
+                </label>
+              </div>
+            </div>
+
+            <div class="inner-box">
+              <h3 style="margin-top:0;font-size:14.5px;">System Fault Injection <span class="role-tag">Admin Only</span></h3>
+              <p style="font-size:12px;color:var(--text-muted);margin-top:0;">
+                Test zero-false-confirmation recovery &amp; callback fallbacks. Restricted to <code>admin</code> role.
+              </p>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+                  <input type="checkbox" id="timeout-toggle" onchange="toggleFault()" /> Simulate Booking API Timeout
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
+                  <input type="checkbox" id="human-avail-toggle" checked onchange="toggleFault()" /> Human Agent Available for Handoff
+                </label>
+              </div>
+              <div id="fault-lock-msg" style="margin-top:8px;font-size:11.5px;color:#ef4444;display:none;">
+                Locked: Sign in as Admin to modify system fault injection.
+              </div>
+            </div>
+          </div>
+
+          <div class="inner-box" style="margin-top:14px;" id="admin-users-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <h3 style="margin:0;font-size:14.5px;">User &amp; Role Management <span class="role-tag">Admin Only</span></h3>
+              <button class="btn-analyze-sm" onclick="loadAdminUsers()">Reload Users</button>
+            </div>
+            <div id="admin-users-content" style="font-size:12.5px;color:var(--text-muted);">
+              Admin authorization required to view and modify user roles.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: ABOUT ==================== -->
+      <section class="view-panel" id="view-about">
+        <div class="glass-card subview-card">
+          <div class="subview-header">
+            <div>
+              <h2 style="margin:0;font-size:18px;">About ASTRA OS</h2>
+              <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">Understand · Act · Verify · Recover · Improve</div>
+            </div>
+          </div>
+          <div class="subview-grid-2">
+            <div class="inner-box">
+              <h3 style="margin-top:0;font-size:14.5px;">6-Layer Cognitive Architecture</h3>
+              <ul style="font-size:13px;color:var(--text-secondary);line-height:1.65;padding-left:18px;margin:0;">
+                <li><b>Caller Console &amp; WebSocket</b>: Real-time audio &amp; text streaming with instant barge-in.</li>
+                <li><b>Authentication &amp; RBAC</b>: Signed HS256 JWT tokens, PBKDF2-SHA256 hashing, and <code>admin</code> / <code>operator</code> / <code>customer</code> authorization.</li>
+                <li><b>8 Cognitive Modules</b>: Goal Tracker, Confidence Engine, Ambiguity Detector, Interruption Manager, Frustration Detector, Next Best Action, Reflection, Memory Graph.</li>
+                <li><b>Zero-Hallucination KB &amp; Atomic Booking</b>: Strict SQLite locking &amp; backend verification.</li>
+                <li><b>Self-Improving Agent</b>: Clusters failed/escalated calls into KB patches requiring Operator approval.</li>
+              </ul>
+            </div>
+            <div class="inner-box">
+              <h3 style="margin-top:0;font-size:14.5px;">Connected MCP Tools &amp; Live Metrics</h3>
+              <div id="about-mcp-tools" style="margin-bottom:12px;font-size:12.5px;color:var(--text-secondary);">Loading MCP tools...</div>
+              <div id="about-metrics-summary" style="font-size:12.5px;color:var(--text-secondary);"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ==================== AUTHENTICATION MODAL ==================== -->
+  <div class="auth-backdrop" id="auth-backdrop">
+    <div class="auth-modal">
+      <div style="display:flex;align-items:center;gap:11px;">
+        <div class="brand-emblem" style="width:42px;height:42px;margin:0;">
+          <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
+            <path d="M16 2L19.5 12.5L30 16L19.5 19.5L16 30L12.5 19.5L2 16L12.5 12.5L16 2Z" fill="#60a5fa"/>
+            <circle cx="16" cy="16" r="3" fill="#ffffff"/>
+          </svg>
+        </div>
+        <div>
+          <div style="font-size:18px;font-weight:800;">ASTRA OS Access</div>
+          <div style="font-size:12px;color:var(--text-muted);">Authenticated &amp; Role-Authorized Workspace</div>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-login" onclick="setAuthMode('login')">Sign In</button>
+        <button class="auth-tab" id="tab-register" onclick="setAuthMode('register')">Create Account</button>
+      </div>
+
+      <form onsubmit="submitAuth(event)">
+        <div class="form-field" id="field-fullname" style="display:none;">
+          <label for="auth-fullname">Full Name</label>
+          <input class="form-input" id="auth-fullname" type="text" placeholder="Your name" />
+        </div>
+        <div class="form-field">
+          <label for="auth-email">Email Address</label>
+          <input class="form-input" id="auth-email" type="email" required placeholder="you@example.com" />
+        </div>
+        <div class="form-field">
+          <label for="auth-password">Password</label>
+          <input class="form-input" id="auth-password" type="password" required placeholder="Enter password" />
+        </div>
+        <button class="auth-submit-btn" type="submit" id="auth-submit-btn">Sign In to ASTRA OS</button>
+        <div class="auth-error" id="auth-error"></div>
+      </form>
+
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let sessionId = "web_" + Math.random().toString(36).slice(2, 8);
+    let authToken = localStorage.getItem("astra_token") || "";
+    let currentUser = null;
+    let authMode = "login";
+    let ws = null;
+    let recognition = null;
+    let isListening = false;
+    let currentProposals = [];
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.innerText = msg;
+      t.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+    }
+
+    function nowTimeLabel() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = Object.assign({}, options.headers || {});
+      if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+      const res = await fetch(url, Object.assign({}, options, { headers, credentials: "same-origin" }));
+      if (res.status === 401) {
+        handleUnauthorized();
+        throw new Error("Authentication required");
+      }
+      return res;
+    }
+
+    function handleUnauthorized() {
+      currentUser = null;
+      authToken = "";
+      localStorage.removeItem("astra_token");
+      if (ws) { try { ws.close(); } catch (_) {} ws = null; }
+      updateAuthUI();
+      openAuthModal();
+    }
+
+    /* ---------------- AUTHENTICATION & RBAC UI ---------------- */
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.getElementById("tab-login").classList.toggle("active", mode === "login");
+      document.getElementById("tab-register").classList.toggle("active", mode === "register");
+      document.getElementById("field-fullname").style.display = mode === "register" ? "block" : "none";
+      document.getElementById("auth-submit-btn").innerText = mode === "register" ? "Create Customer Account" : "Sign In to ASTRA OS";
+      document.getElementById("auth-error").style.display = "none";
+    }
+
+    function openAuthModal() {
+      document.getElementById("auth-backdrop").classList.add("open");
+    }
+
+    function closeAuthModal() {
+      document.getElementById("auth-backdrop").classList.remove("open");
+    }
+
+    function openAccountDrawer() {
+      if (!currentUser) {
+        openAuthModal();
+      } else {
+        switchView("settings");
+      }
+    }
+
+    function handleHeaderAuthClick() {
+      if (currentUser) {
+        logout();
+      } else {
+        openAuthModal();
+      }
+    }
+
+    async function submitAuth(evt) {
+      evt.preventDefault();
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+      const fullName = document.getElementById("auth-fullname").value.trim();
+      const errEl = document.getElementById("auth-error");
+      errEl.style.display = "none";
+
+      const endpoint = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+      const payload = authMode === "register" ? { email, full_name: fullName, password } : { email, password };
+
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errEl.innerText = data.detail || "Authentication failed.";
+          errEl.style.display = "block";
+          return;
+        }
+        onAuthenticated(data);
+      } catch (err) {
+        errEl.innerText = "Network error while signing in.";
+        errEl.style.display = "block";
+      }
+    }
+
+    function onAuthenticated(data) {
+      authToken = data.access_token;
+      localStorage.setItem("astra_token", authToken);
+      currentUser = data.user;
+      sessionId = "web_" + Math.random().toString(36).slice(2, 8);
+      closeAuthModal();
+      updateAuthUI();
+      connectWebSocket();
+      refreshDashboardData();
+      showToast(`Signed in as ${currentUser.full_name} (${currentUser.role})`);
+    }
+
+    async function logout() {
+      try {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          headers: authToken ? { "Authorization": `Bearer ${authToken}` } : {},
+          credentials: "same-origin",
+        });
+      } catch (_) {}
+      handleUnauthorized();
+      showToast("Signed out safely");
+    }
+
+    function updateAuthUI() {
+      const avatar = document.getElementById("sidebar-avatar");
+      const uname = document.getElementById("sidebar-username");
+      const stext = document.getElementById("sidebar-status-text");
+      const rtag = document.getElementById("sidebar-role-tag");
+      const headerBtn = document.getElementById("header-auth-btn");
+
+      if (!currentUser) {
+        avatar.innerText = "?";
+        uname.innerText = "Guest User";
+        stext.innerText = "Sign In Required";
+        rtag.innerText = "guest";
+        headerBtn.innerText = "Sign In";
+        return;
+      }
+
+      const perms = currentUser.permissions || {};
+      avatar.innerText = (currentUser.full_name || "U").trim().charAt(0).toUpperCase();
+      uname.innerText = currentUser.full_name;
+      stext.innerText = "Online";
+      rtag.innerText = currentUser.role;
+      headerBtn.innerText = "Sign Out";
+
+      // RBAC UI gating for Self-Improving Agent
+      const canSI = !!perms.can_self_improve;
+      document.getElementById("btn-analyze-gaps").disabled = !canSI;
+      document.getElementById("si-subtitle").innerText = canSI
+        ? "Operator Approval Required"
+        : "Operator / Admin Role Required";
+
+      // RBAC UI gating for Admin Fault Injection
+      const canFault = !!perms.can_fault_inject;
+      document.getElementById("timeout-toggle").disabled = !canFault;
+      document.getElementById("human-avail-toggle").disabled = !canFault;
+      document.getElementById("fault-lock-msg").style.display = canFault ? "none" : "block";
+
+      // Session info in Settings
+      document.getElementById("settings-session-info").innerHTML = `
+        <div><b>Name:</b> ${escapeHtml(currentUser.full_name)}</div>
+        <div><b>Email:</b> ${escapeHtml(currentUser.email)}</div>
+        <div><b>Role:</b> <span class="role-tag">${escapeHtml(currentUser.role)}</span></div>
+        <div><b>Permissions:</b>
+          ${Object.entries(perms).filter(([,v]) => v).map(([k]) => `<span class="pill-tag">${k}</span>`).join("")}
+        </div>
+      `;
+
+      // Memory filter lock for customers
+      const memFilter = document.getElementById("memory-entity-filter");
+      if (currentUser.role === "customer") {
+        memFilter.value = currentUser.full_name;
+        memFilter.disabled = true;
+      } else {
+        memFilter.disabled = false;
+      }
+
+      document.getElementById("voice-session-id").innerText = sessionId;
+      document.getElementById("voice-ws-url").innerText = `/ws/voice/${sessionId}`;
+
+      renderProposalsCard();
+      if (perms.can_manage_users) loadAdminUsers();
+      else document.getElementById("admin-users-content").innerText = "Admin authorization required to view and modify user roles.";
+    }
+
+    async function bootstrapSession() {
+      try {
+        const res = await fetch("/api/auth/me", {
+          headers: authToken ? { "Authorization": `Bearer ${authToken}` } : {},
+          credentials: "same-origin",
+        });
+        if (!res.ok) {
+          updateAuthUI();
+          openAuthModal();
+          return;
+        }
+        const data = await res.json();
+        currentUser = data.user;
+        updateAuthUI();
+        connectWebSocket();
+        refreshDashboardData();
+      } catch (_) {
+        openAuthModal();
+      }
+    }
+
+    /* ---------------- NAVIGATION & THEME ---------------- */
+    function switchView(viewName) {
+      document.querySelectorAll(".view-panel").forEach(el => el.classList.remove("active"));
+      document.getElementById("view-" + viewName).classList.add("active");
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-view") === viewName);
+      });
+      if (viewName === "memory" && currentUser) loadMemoryGraph();
+      if (viewName === "about" && currentUser) loadAboutInfo();
+      if (viewName === "settings" && currentUser && currentUser.permissions?.can_fault_inject) loadFaultState();
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle("dark-mode");
+    }
+
+    function toggleScenarios() {
+      document.getElementById("scenarios-popover").classList.toggle("open");
+    }
+
+    function runScenarioAndGo(text) {
+      switchView("dashboard");
+      sendQuick(text);
+    }
+
+    function focusProposals() {
+      switchView("dashboard");
+      document.getElementById("self-improve-card").scrollIntoView({ behavior: "smooth", block: "center" });
+      if (currentUser?.permissions?.can_self_improve) runSelfImprove();
+    }
+
+    /* ---------------- WEBSOCKET & CHAT ---------------- */
+    function connectWebSocket() {
+      if (!currentUser) return;
+      if (ws) { try { ws.close(); } catch (_) {} }
+      const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
+      const q = authToken ? `?token=${encodeURIComponent(authToken)}` : "";
+      ws = new WebSocket(`${wsProto}//${location.host}/ws/voice/${sessionId}${q}`);
+
+      ws.onmessage = (evt) => {
+        const msg = JSON.parse(evt.data);
+        if (msg.type === "tts_stream") {
+          if (document.getElementById("auto-tts-toggle").checked) {
+            speakText(msg.chunks.join(" "));
+          }
+        } else if (msg.type === "agent_state") {
+          document.getElementById("typing-indicator").classList.remove("visible");
+          renderAgentResponse(msg.data);
+        } else if (msg.type === "barge_in_ack") {
+          setSpeakingBadge("Interrupted", "is-idle");
+        }
+      };
+
+      ws.onclose = (evt) => {
+        if (evt.code === 4401) handleUnauthorized();
+      };
+    }
+
+    function setSpeakingBadge(label, stateClass) {
+      const badge = document.getElementById("speaking-badge");
+      badge.className = "listening-pill " + stateClass;
+      document.getElementById("speaking-label").innerText = label;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function appendMsg(role, text) {
+      const log = document.getElementById("chat-log");
+      const row = document.createElement("div");
+      row.className = "msg-row " + role;
+
+      const avatar = document.createElement("div");
+      avatar.className = "msg-avatar " + (role === "assistant" ? "astra" : "user");
+      avatar.innerText = role === "assistant" ? "✦" : ((currentUser?.full_name || "U").charAt(0).toUpperCase());
+
+      const bubble = document.createElement("div");
+      bubble.className = "msg-bubble";
+      const safeText = escapeHtml(text).replace(/\n/g, "<br/>");
+      const timeStr = nowTimeLabel();
+      if (role === "user") {
+        bubble.innerHTML = `${safeText}<div class="msg-meta"><span>${timeStr}</span><span style="color:#2563eb;font-weight:700;">&#10003;&#10003;</span></div>`;
+      } else {
+        bubble.innerHTML = `${safeText}<div class="msg-meta"><span>${timeStr}</span><button class="replay-btn" title="Replay Voice">🔊</button></div>`;
+        bubble.querySelector(".replay-btn").onclick = () => speakText(text);
+      }
+
+      row.appendChild(avatar);
+      row.appendChild(bubble);
+      log.appendChild(row);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    async function sendMessage(bargeIn = false) {
+      if (!currentUser) { openAuthModal(); return; }
+      const inp = document.getElementById("user-input");
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = "";
+      document.getElementById("scenarios-popover").classList.remove("open");
+      appendMsg("user", text);
+      document.getElementById("typing-indicator").classList.add("visible");
+
+      if (window.speechSynthesis && window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        bargeIn = true;
+      }
+
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "utterance", text, barge_in: bargeIn }));
+      } else {
+        try {
+          const res = await apiFetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ session_id: sessionId, text, barge_in: bargeIn }),
+          });
+          const data = await res.json();
+          document.getElementById("typing-indicator").classList.remove("visible");
+          renderAgentResponse(data);
+          if (document.getElementById("auto-tts-toggle").checked) speakText(data.response_text);
+        } catch (err) {
+          document.getElementById("typing-indicator").classList.remove("visible");
+          showToast(err.message || "Message failed");
+        }
+      }
+    }
+
+    function sendQuick(text) {
+      document.getElementById("user-input").value = text;
+      sendMessage();
+    }
+
+    function triggerBargeIn() {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      if (isListening && recognition) recognition.stop();
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "barge_in" }));
+      }
+      setSpeakingBadge("Stopped", "is-idle");
+    }
+
+    function speakText(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1.05;
+      utter.onstart = () => setSpeakingBadge("Speaking...", "is-listening");
+      utter.onend = () => setSpeakingBadge("Idle", "is-idle");
+      window.speechSynthesis.speak(utter);
+    }
+
+    function toggleMic() {
+      if (!currentUser) { openAuthModal(); return; }
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) { showToast("Web Speech API not supported in this browser."); return; }
+      if (isListening && recognition) {
+        recognition.stop();
+        return;
+      }
+      if (window.speechSynthesis && window.speechSynthesis.speaking) triggerBargeIn();
+      recognition = new SpeechRec();
+      recognition.lang = "en-IN";
+      recognition.interimResults = false;
+      recognition.onstart = () => {
+        isListening = true;
+        document.getElementById("mic-btn").classList.add("listening");
+        setSpeakingBadge("Listening...", "is-listening");
+      };
+      recognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        document.getElementById("user-input").value = transcript;
+        sendMessage(true);
+      };
+      recognition.onend = () => {
+        isListening = false;
+        document.getElementById("mic-btn").classList.remove("listening");
+        setSpeakingBadge("Idle", "is-idle");
+      };
+      recognition.start();
+    }
+
+    /* ---------------- HUD, MEMORY GRAPH & SELF-IMPROVER ---------------- */
+    function renderAgentResponse(data) {
+      appendMsg("assistant", data.response_text);
+      const cs = data.cognitive_state;
+      document.getElementById("hud-goal").innerText = cs.goal || "—";
+      document.getElementById("hud-comp").innerText = (cs.goal_completion_percentage ?? 0) + "%";
+      document.getElementById("hud-conf").innerText = `${cs.confidence_score} / ${cs.risk_level}`;
+      document.getElementById("hud-emo").innerText = `${cs.frustration_score} / ${cs.urgency_level}`;
+      document.getElementById("hud-nba").innerText = cs.next_best_action || "Listen to user intent";
+      document.getElementById("hud-reflect").innerText =
+        `Self-Reflection · Quality ${data.reflection.response_quality} — ${data.reflection.improvement_opportunity}`;
+      document.getElementById("turn-ms").innerText = `⚡ ${Number(data.metrics.total_turn_ms).toFixed(2)} MS`;
+
+      const nodes = (data.memory_graph_snapshot && data.memory_graph_snapshot.nodes) || [];
+      if (nodes.length > 0) renderMiniMemoryGraph(nodes);
+      refreshMetrics();
+      loadProposals();
+    }
+
+    function renderMiniMemoryGraph(nodes) {
+      const edgesEl = document.getElementById("mini-graph-edges");
+      const nodesEl = document.getElementById("mini-graph-nodes");
+      const palette = ["#38bdf8", "#4ade80", "#fbbf24", "#f87171", "#a78bfa"];
+      const coords = [
+        [52, 34], [208, 34], [42, 76], [218, 76], [85, 22], [175, 22]
+      ];
+      const shown = nodes.slice(0, 6);
+      let edgesHtml = "";
+      let nodesHtml = "";
+      shown.forEach((n, idx) => {
+        const [x, y] = coords[idx % coords.length];
+        const color = palette[idx % palette.length];
+        const label = (n.target || n.relation || "").slice(0, 14);
+        edgesHtml += `<line x1="130" y1="56" x2="${x}" y2="${y}" />`;
+        nodesHtml += `
+          <g>
+            <circle cx="${x}" cy="${y}" r="11" fill="#0f2554" stroke="${color}" stroke-width="2"/>
+            <circle cx="${x}" cy="${y}" r="4" fill="${color}"/>
+            <title>${escapeHtml(n.entity + " -> " + n.relation + " -> " + n.target)}</title>
+            <text x="${x}" y="${y + 19}" text-anchor="middle" fill="#cbd5e1" font-size="8.5">${escapeHtml(label)}</text>
+          </g>
+        `;
+      });
+      edgesEl.innerHTML = edgesHtml;
+      nodesEl.innerHTML = nodesHtml;
+    }
+
+    async function loadMemoryGraph() {
+      try {
+        const filterVal = document.getElementById("memory-entity-filter").value.trim();
+        const q = filterVal ? `?entity=${encodeURIComponent(filterVal)}` : "";
+        const res = await apiFetch("/api/memory-graph" + q);
+        if (!res.ok) {
+          const err = await res.json();
+          showToast(err.detail || "Forbidden");
+          return;
+        }
+        const data = await res.json();
+        const nodes = data.nodes || [];
+        renderMiniMemoryGraph(nodes);
+        document.getElementById("memory-full-pills").innerHTML = nodes.length
+          ? nodes.map(n => `<span class="pill-tag">${escapeHtml(n.entity)} &rarr; ${escapeHtml(n.relation)} &rarr; ${escapeHtml(n.target)}</span>`).join("")
+          : `<span style="color:var(--text-muted);font-size:13px;">No memory nodes found.</span>`;
+        document.getElementById("memory-table-body").innerHTML = nodes.length
+          ? nodes.map(n => `<tr><td><b>${escapeHtml(n.entity)}</b></td><td>${escapeHtml(n.relation)}</td><td>${escapeHtml(n.target)}</td><td>${Math.round((n.confidence || 0.8) * 100)}%</td></tr>`).join("")
+          : `<tr><td colspan="4" style="color:var(--text-muted);">No records available.</td></tr>`;
+      } catch (_) {}
+    }
+
+    async function refreshMetrics() {
+      try {
+        const res = await apiFetch("/api/metrics");
+        const m = await res.json();
+        document.getElementById("kpi-p95").innerText = `P95: ${m.p95_turn_ms} ms`;
+        document.getElementById("kpi-cost").innerText = `Cost: $${m.cost_per_successfully_resolved_call_usd}`;
+      } catch (_) {}
+    }
+
+    async function loadProposals() {
+      try {
+        const res = await apiFetch("/api/self-improve/proposals");
+        const data = await res.json();
+        currentProposals = data.proposals || [];
+        renderProposalsCard();
+      } catch (_) {}
+    }
+
+    function renderProposalsCard() {
+      const pending = currentProposals.filter(p => p.status === "pending_approval");
+      const deployed = currentProposals.filter(p => p.status === "deployed");
+      document.getElementById("notif-count").innerText = pending.length;
+
+      const canSI = !!(currentUser?.permissions?.can_self_improve);
+      const textEl = document.getElementById("si-proposal-text");
+      const approveBtn = document.getElementById("btn-approve-prop");
+      const rejectBtn = document.getElementById("btn-reject-prop");
+      const rollbackBtn = document.getElementById("btn-rollback-prop");
+
+      if (pending.length > 0) {
+        const active = pending[0];
+        textEl.innerHTML = `<b>${escapeHtml(active.theme)}</b>: ${escapeHtml(active.description)}`;
+        approveBtn.disabled = !canSI;
+        rejectBtn.disabled = !canSI;
+        rollbackBtn.style.display = "none";
+      } else if (deployed.length > 0) {
+        const latest = deployed[0];
+        textEl.innerHTML = `<span style="color:#16a34a;font-weight:700;">Deployed:</span> ${escapeHtml(latest.theme)} (Approved by ${escapeHtml(latest.approved_by || "Operator")}).`;
+        approveBtn.disabled = true;
+        rejectBtn.disabled = true;
+        rollbackBtn.style.display = canSI ? "inline-block" : "none";
+      } else {
+        textEl.innerText = "New capability proposal: Run gap analysis after unresolved or escalated queries for operator approval.";
+        approveBtn.disabled = true;
+        rejectBtn.disabled = true;
+        rollbackBtn.style.display = "none";
+      }
+    }
+
+    async function runSelfImprove() {
+      try {
+        const res = await apiFetch("/api/self-improve/analyze", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.detail || "Forbidden"); return; }
+        currentProposals = data.all_proposals || [];
+        renderProposalsCard();
+        showToast(data.new_proposals?.length ? `Generated ${data.new_proposals.length} proposal(s)` : "No new failure gaps detected");
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function approveActiveProposal() {
+      const active = currentProposals.find(p => p.status === "pending_approval");
+      if (!active) return;
+      const suggested = active.proposed_kb_patch?.faq?.a || "";
+      const customAnswer = prompt("Enter verified KB answer to deploy (or leave suggested):", suggested);
+      if (customAnswer === null) return;
+      const res = await apiFetch(`/api/self-improve/approve/${active.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ operator_name: currentUser.full_name, custom_answer: customAnswer || undefined }),
+      });
+      if (res.ok) {
+        showToast("Proposal approved & deployed to KB");
+        await loadProposals();
+      } else {
+        const err = await res.json();
+        showToast(err.detail || "Approval failed");
+      }
+    }
+
+    async function rejectActiveProposal() {
+      const active = currentProposals.find(p => p.status === "pending_approval");
+      if (!active) return;
+      const res = await apiFetch(`/api/self-improve/reject/${active.id}`, { method: "POST" });
+      if (res.ok) {
+        showToast("Proposal rejected");
+        await loadProposals();
+      } else {
+        const err = await res.json();
+        showToast(err.detail || "Rejection failed");
+      }
+    }
+
+    async function rollbackActiveProposal() {
+      const deployed = currentProposals.find(p => p.status === "deployed");
+      if (!deployed) return;
+      const res = await apiFetch(`/api/self-improve/rollback/${deployed.id}`, { method: "POST" });
+      if (res.ok) {
+        showToast("KB rolled back to previous snapshot");
+        await loadProposals();
+      }
+    }
+
+    /* ---------------- ADMIN SETTINGS & ABOUT ---------------- */
+    async function loadFaultState() {
+      try {
+        const res = await apiFetch("/api/admin/fault-injection");
+        if (!res.ok) return;
+        const data = await res.json();
+        document.getElementById("timeout-toggle").checked = !!data.simulate_timeout;
+        document.getElementById("human-avail-toggle").checked = !!data.human_agent_available;
+      } catch (_) {}
+    }
+
+    async function toggleFault() {
+      const simulate_timeout = document.getElementById("timeout-toggle").checked;
+      const human_agent_available = document.getElementById("human-avail-toggle").checked;
+      const res = await apiFetch("/api/admin/fault-injection", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ simulate_timeout, human_agent_available }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        showToast(err.detail || "Admin permission required");
+        return;
+      }
+      showToast("Fault injection settings updated");
+    }
+
+    async function loadAdminUsers() {
+      const box = document.getElementById("admin-users-content");
+      try {
+        const res = await apiFetch("/api/auth/users");
+        if (!res.ok) { box.innerText = "Admin authorization required."; return; }
+        const data = await res.json();
+        box.innerHTML = `
+          <table class="clean-table">
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Update Role</th></tr></thead>
+            <tbody>
+              ${data.users.map(u => `
+                <tr>
+                  <td><b>${escapeHtml(u.full_name)}</b></td>
+                  <td>${escapeHtml(u.email)}</td>
+                  <td><span class="role-tag">${escapeHtml(u.role)}</span></td>
+                  <td>${u.is_active ? "Active" : "Disabled"}</td>
+                  <td>
+                    <select onchange="changeUserRole('${u.id}', this.value)" class="form-input" style="padding:4px 8px;width:auto;">
+                      <option value="customer" ${u.role === "customer" ? "selected" : ""}>customer</option>
+                      <option value="operator" ${u.role === "operator" ? "selected" : ""}>operator</option>
+                      <option value="admin" ${u.role === "admin" ? "selected" : ""}>admin</option>
+                    </select>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      } catch (_) {}
+    }
+
+    async function changeUserRole(userId, newRole) {
+      const res = await apiFetch(`/api/auth/users/${userId}/role`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: newRole }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.detail || "Role update failed");
+        loadAdminUsers();
+        return;
+      }
+      showToast(`Updated role to ${newRole}`);
+      loadAdminUsers();
+    }
+
+    async function loadAboutInfo() {
+      try {
+        const [mcpRes, metRes] = await Promise.all([apiFetch("/api/mcp/tools"), apiFetch("/api/metrics")]);
+        const mcp = await mcpRes.json();
+        const met = await metRes.json();
+        document.getElementById("about-mcp-tools").innerHTML = (mcp.tools || [])
+          .map(t => `<span class="pill-tag">${escapeHtml(t.name || JSON.stringify(t))}</span>`).join("") || "No MCP tools";
+        document.getElementById("about-metrics-summary").innerHTML = `
+          Total Turns: <b>${met.total_turns}</b> · P50: <b>${met.p50_turn_ms} ms</b> · P95: <b>${met.p95_turn_ms} ms</b> · Cost/Resolved: <b>$${met.cost_per_successfully_resolved_call_usd}</b>
+        `;
+      } catch (_) {}
+    }
+
+    async function refreshDashboardData() {
+      await Promise.all([refreshMetrics(), loadMemoryGraph(), loadProposals()]);
+      if (currentUser?.permissions?.can_fault_inject) loadFaultState();
+    }
+
+    bootstrapSession();
+  </script>
+</body>
+</html>

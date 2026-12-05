@@ -1,0 +1,28 @@
+services:
+  astra:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: astra-os
+    ports:
+      - "8000:8000"
+    environment:
+      ASTRA_DB_PATH: /app/data/astra.db
+      ASTRA_KB_PATH: /app/docs/business_kb.json
+      ASTRA_API_TIMEOUT: ${ASTRA_API_TIMEOUT:-2.5}
+      ASTRA_AUTH_SECRET: ${ASTRA_AUTH_SECRET:-}
+      ASTRA_ADMIN_EMAIL: ${ASTRA_ADMIN_EMAIL:-}
+      ASTRA_ADMIN_PASSWORD: ${ASTRA_ADMIN_PASSWORD:-}
+      ASTRA_OPERATOR_EMAIL: ${ASTRA_OPERATOR_EMAIL:-}
+      ASTRA_OPERATOR_PASSWORD: ${ASTRA_OPERATOR_PASSWORD:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      CARTESIA_API_KEY: ${CARTESIA_API_KEY:-}
+    volumes:
+      - astra-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  astra-data:
